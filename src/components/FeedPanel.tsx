@@ -5,6 +5,7 @@ type Post = { id: string; user_id: string; body: string; media_url: string | nul
 type Comment = { id: string; post_id: string; user_id: string; body: string; created_at: string; username?: string };
 type Member = { id: string; username: string; display_name: string; bio: string; follower_count: number; following?: boolean };
 type Notice = { id: string; actor_id: string; kind: "follow" | "like" | "comment"; post_id: string | null; created_at: string; read_at: string | null; actor_username?: string };
+type Notice = { id: string; actor_id: string; kind: "follow" | "like" | "comment"; post_id: string | null; created_at: string; read_at: string | null; actor_username?: string };
 
 export function FeedPanel({ userId, onOpenProfile }: { userId: string; onOpenProfile: (id: string) => void }) {
   const [posts, setPosts] = useState<Post[]>([]);
@@ -20,7 +21,10 @@ export function FeedPanel({ userId, onOpenProfile }: { userId: string; onOpenPro
   const [feedMode, setFeedMode] = useState<"for-you" | "following">("for-you");
   const [memberQuery, setMemberQuery] = useState("");
   const [members, setMembers] = useState<Member[]>([]);
-  const [memberLoading, setMemberLoading] = useState(false);\n  const [notifications, setNotifications] = useState<Notice[]>([]);\n  const [noticeOpen, setNoticeOpen] = useState(false);\n  const [noticeLoading, setNoticeLoading] = useState(false);
+  const [memberLoading, setMemberLoading] = useState(false);
+  const [notifications, setNotifications] = useState<Notice[]>([]);
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  const [noticeLoading, setNoticeLoading] = useState(false);\n  const [notifications, setNotifications] = useState<Notice[]>([]);\n  const [noticeOpen, setNoticeOpen] = useState(false);\n  const [noticeLoading, setNoticeLoading] = useState(false);
 
   const loadPosts = useCallback(async () => {
     if (!supabase) return;
@@ -52,6 +56,31 @@ export function FeedPanel({ userId, onOpenProfile }: { userId: string; onOpenPro
   }, [userId, feedMode]);
 
   useEffect(() => { void loadPosts(); }, [loadPosts]);
+
+  const loadNotifications = useCallback(async () => {
+    if (!supabase) return;
+    setNoticeLoading(true);
+    const { data, error: noticeError } = await supabase.from("notifications").select("id,actor_id,kind,post_id,created_at,read_at").eq("recipient_id", userId).order("created_at", {ascending:false}).limit(30);
+    if (noticeError) { setError(noticeError.message); setNoticeLoading(false); return; }
+    const rows = (data ?? []) as Notice[];
+    const actorIds = [...new Set(rows.map((row) => row.actor_id))];
+    const { data: profiles } = actorIds.length ? await supabase.from("profiles").select("id,username").in("id", actorIds) : {data:[]};
+    const names = new Map((profiles ?? []).map((p: {id:string;username:string}) => [p.id,p.username]));
+    setNotifications(rows.map((row) => ({...row, actor_username:names.get(row.actor_id) ?? "member"})));
+    setNoticeLoading(false);
+  }, [userId]);
+
+  useEffect(() => { void loadNotifications(); }, [loadNotifications]);
+
+  async function markNotificationsRead() {
+    if (!supabase) return;
+    const unread = notifications.filter((item) => !item.read_at).map((item) => item.id);
+    if (!unread.length) return;
+    const now = new Date().toISOString();
+    const { error: readError } = await supabase.from("notifications").update({read_at:now}).in("id", unread);
+    if (readError) { setError(readError.message); return; }
+    setNotifications((current) => current.map((item) => unread.includes(item.id) ? {...item,read_at:now} : item));
+  }
 
   const loadNotifications = useCallback(async () => {
     if (!supabase) return;
@@ -151,8 +180,9 @@ export function FeedPanel({ userId, onOpenProfile }: { userId: string; onOpenPro
   }
 
   return <main className="feed-content">
-    <div className="feed-heading"><div><p className="eyebrow">YOUR COMMUNITY</p><h1>Home</h1><p className="subheading">A little closer, wherever you are.</p></div><div className="feed-heading-actions"><button className="notification-trigger" onClick={() => { setNoticeOpen((open) => !open); if (!noticeOpen) void markNotificationsRead(); }} aria-label="Notifications">♧<span>{notifications.filter((item) => !item.read_at).length || ""}</span></button><span className="feed-mark">n.</span></div></div>
-    {noticeOpen && <section className="notifications-panel"><div className="discover-title"><div><p className="eyebrow">YOUR ACTIVITY</p><h2>Notifications</h2></div><button className="notification-refresh" onClick={() => void loadNotifications()}>Refresh</button></div>{noticeLoading ? <p className="discover-note">Loading…</p> : notifications.length === 0 ? <p className="discover-note">You’re all caught up.</p> : notifications.map((item) => <article className={item.read_at ? "notification-row" : "notification-row unread"} key={item.id}><span className="notification-dot" /><p><strong>@{item.actor_username}</strong> {item.kind === "follow" ? "started following you." : item.kind === "like" ? "liked your post." : "commented on your post."}<small>{new Date(item.created_at).toLocaleString()}</small></p></article>)}</section>}\n    <div className="feed-tabs"><button className={feedMode === "for-you" ? "feed-tab active" : "feed-tab"} onClick={() => setFeedMode("for-you")}>For You</button><button className={feedMode === "following" ? "feed-tab active" : "feed-tab"} onClick={() => setFeedMode("following")}>Following</button></div>
+    <div className="feed-heading"><div><p className="eyebrow">YOUR COMMUNITY</p><h1>Home</h1><p className="subheading">A little closer, wherever you are.</p></div><div className="feed-heading-actions"><button className="notification-trigger" onClick={() => { setNoticeOpen((open) => !open); if (!noticeOpen) void markNotificationsRead(); }} aria-label="Notifications">♧<span>{notifications.filter((item) => !item.read_at).length || ""}</span></button><div className="feed-heading-actions"><button className="notification-trigger" onClick={() => { setNoticeOpen((open) => !open); if (!noticeOpen) void markNotificationsRead(); }} aria-label="Notifications">♧<span>{notifications.filter((item) => !item.read_at).length || ""}</span></button><span className="feed-mark">n.</span></div></div></div>
+    {noticeOpen && <section className="notifications-panel"><div className="discover-title"><div><p className="eyebrow">YOUR ACTIVITY</p><h2>Notifications</h2></div><button className="notification-refresh" onClick={() => void loadNotifications()}>Refresh</button></div>{noticeLoading ? <p className="discover-note">Loading…</p> : notifications.length === 0 ? <p className="discover-note">You’re all caught up.</p> : notifications.map((item) => <article className={item.read_at ? "notification-row" : "notification-row unread"} key={item.id}><span className="notification-dot" /><p><strong>@{item.actor_username}</strong> {item.kind === "follow" ? "started following you." : item.kind === "like" ? "liked your post." : "commented on your post."}<small>{new Date(item.created_at).toLocaleString()}</small></p></article>)}</section>}\n    {noticeOpen && <section className="notifications-panel"><div className="discover-title"><div><p className="eyebrow">YOUR ACTIVITY</p><h2>Notifications</h2></div><button className="notification-refresh" onClick={() => void loadNotifications()}>Refresh</button></div>{noticeLoading ? <p className="discover-note">Loading…</p> : notifications.length === 0 ? <p className="discover-note">You’re all caught up.</p> : notifications.map((item) => <article className={item.read_at ? "notification-row" : "notification-row unread"} key={item.id}><span className="notification-dot" /><p><strong>@{item.actor_username}</strong> {item.kind === "follow" ? "started following you." : item.kind === "like" ? "liked your post." : "commented on your post."}<small>{new Date(item.created_at).toLocaleString()}</small></p></article>)}</section>}
+    <div className="feed-tabs"><button className={feedMode === "for-you" ? "feed-tab active" : "feed-tab"} onClick={() => setFeedMode("for-you")}>For You</button><button className={feedMode === "following" ? "feed-tab active" : "feed-tab"} onClick={() => setFeedMode("following")}>Following</button></div>
     <form className="composer" onSubmit={publish}>
       <div className="composer-top"><div className="composer-avatar">N</div><textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} placeholder="What’s happening in your world?" aria-label="Post text" /></div>
       <div className="composer-tools"><input className="media-url" type="url" value={mediaUrl} onChange={(e) => setMediaUrl(e.target.value)} placeholder="Optional image/video URL" aria-label="Media URL" /><select value={mediaType} onChange={(e) => setMediaType(e.target.value as "image" | "video")} aria-label="Media type"><option value="image">Image</option><option value="video">Video</option></select><button className="primary-button" disabled={busy || (!body.trim() && !mediaUrl.trim())}>{busy ? "Publishing…" : "Publish"}</button></div>
