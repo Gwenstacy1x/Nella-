@@ -55,10 +55,14 @@ begin
     safe_username := 'user';
   end if;
 
+  if exists (select 1 from public.profiles p where lower(p.username) = safe_username) then
+    safe_username := left(safe_username, 15) || '_' || left(replace(new.id::text, '-', ''), 8);
+  end if;
+
   insert into public.profiles (id, username, display_name)
   values (
     new.id,
-    safe_username || '_' || left(replace(new.id::text, '-', ''), 8),
+    safe_username,
     coalesce(new.raw_user_meta_data ->> 'display_name', '')
   )
   on conflict (id) do nothing;
