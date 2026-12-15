@@ -236,8 +236,8 @@ function App() {
           <ol className="setup-steps">
             <li>Create a Supabase project.</li>
             <li>Copy <code>.env.example</code> to <code>.env.local</code> and add your project URL and publishable key.</li>
-            <li>Run <code>supabase/migrations/001_profiles.sql</code> in the Supabase SQL Editor.</li>
-            <li>Restart the development server.</li>
+            <li>Run the complete <code>supabase/setup.sql</code> script in the Supabase SQL Editor (it includes migrations 001–007 in order).</li>
+            <li>Add the project URL and publishable key as GitHub Actions repository variables, then redeploy.</li>
           </ol>
           <p className="setup-safe">Never add a service-role or secret key to frontend environment variables or GitHub.</p>
         </section>
