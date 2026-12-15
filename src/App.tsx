@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
+import { FeedPanel } from "./components/FeedPanel";
 
 type Profile = {
   id: string;
@@ -194,6 +195,7 @@ function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(true);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [page, setPage] = useState<"feed" | "profile">("feed");
 
   useEffect(() => {
     if (!supabase) {
@@ -249,7 +251,8 @@ function App() {
       <aside className="rail">
         <a className="brand" href="#" aria-label="Nella home">n.</a>
         <div className="rail-links">
-          <button className="rail-link selected"><span className="rail-icon">◎</span><span className="rail-label">Profile</span></button>
+          <button className={`rail-link ${page === "feed" ? "selected" : ""}`} onClick={() => setPage("feed")}><span className="rail-icon">⌂</span><span className="rail-label">Home</span></button>
+          <button className={`rail-link ${page === "profile" ? "selected" : ""}`} onClick={() => setPage("profile")}><span className="rail-icon">◎</span><span className="rail-label">Profile</span></button>
         </div>
         <button className="rail-link utility" onClick={() => void signOut()} title="Sign out"><span className="rail-icon">↪</span><span className="rail-label">Sign out</span></button>
         <button className="avatar-button" aria-label="Profile">{(session.user.email ?? "N").slice(0, 1).toUpperCase()}</button>
@@ -260,10 +263,11 @@ function App() {
           <div className="search"><span>⌕</span><input aria-label="Search Nella" placeholder="Search Nella" disabled /></div>
           <div className="top-actions">
             <button className="icon-button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Toggle theme">{theme === "dark" ? "☼" : "☾"}</button>
-            <button className="new-post" onClick={() => void signOut()}>Sign out</button>
+            <button className="new-post" onClick={() => setPage("feed")}>Create post</button>
           </div>
         </header>
-        <ProfilePanel userId={session.user.id} email={session.user.email ?? ""} onSignOut={() => void signOut()} />
+        {page === "feed" ? <FeedPanel userId={session.user.id} /> : <ProfilePanel userId={session.user.id} email={session.user.email ?? ""} onSignOut={() => void signOut()} />}
+        <nav className="mobile-nav"><button className={`mobile-link ${page === "feed" ? "active-mobile" : ""}`} onClick={() => setPage("feed")}>⌂<small>Home</small></button><button className={`mobile-link ${page === "profile" ? "active-mobile" : ""}`} onClick={() => setPage("profile")}>◎<small>Profile</small></button><button className="mobile-link" onClick={() => void signOut()}>↪<small>Sign out</small></button></nav>
       </section>
     </div>
   );
