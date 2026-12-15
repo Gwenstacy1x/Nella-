@@ -20,7 +20,6 @@ export function FeedPanel({ userId }: { userId: string }) {
   const [memberQuery, setMemberQuery] = useState("");
   const [members, setMembers] = useState<Member[]>([]);
   const [memberLoading, setMemberLoading] = useState(false);
-  const [followingIds, setFollowingIds] = useState<string[]>([]);
 
   const loadPosts = useCallback(async () => {
     if (!supabase) return;
@@ -30,7 +29,6 @@ export function FeedPanel({ userId }: { userId: string }) {
       const { data: follows, error: followError } = await supabase.from("follows").select("following_id").eq("follower_id", userId);
       if (followError) { setError(followError.message); setLoading(false); return; }
       authorIds = [...new Set([userId, ...(follows ?? []).map((row: {following_id:string}) => row.following_id)])];
-      setFollowingIds(authorIds.filter((id) => id !== userId));
     }
     let query = supabase.from("posts").select("*").order("created_at", { ascending: false }).limit(50);
     if (authorIds) query = query.in("user_id", authorIds);
@@ -63,14 +61,9 @@ export function FeedPanel({ userId }: { userId: string }) {
     if (searchError) { setError(searchError.message); setMemberLoading(false); return; }
     const rows = (data ?? []) as Member[];
     const ids = rows.map((row) => row.id);
-    const [{ data: follows }, { data: counts }] = ids.length ? await Promise.all([
-      supabase.from("follows").select("following_id").eq("follower_id", userId).in("following_id", ids),
-      supabase.from("follows").select("following_id").in("following_id", ids)
-    ]) : [{data:[]},{data:[]}];
+    const { data: follows } = ids.length ? await supabase.from("follows").select("following_id").eq("follower_id", userId).in("following_id", ids) : {data:[]};
     const followed = new Set((follows ?? []).map((row: {following_id:string}) => row.following_id));
-    const totals = new Map<string,number>();
-    (counts ?? []).forEach((row: {following_id:string}) => totals.set(row.following_id,(totals.get(row.following_id) ?? 0)+1));
-    setMembers(rows.map((row) => ({...row, following:followed.has(row.id), followers_count:totals.get(row.id) ?? 0})));
+    setMembers(rows.map((row) => ({...row, following:followed.has(row.id)})));
     setMemberLoading(false);
   }, [memberQuery, userId]);
 
@@ -84,7 +77,6 @@ export function FeedPanel({ userId }: { userId: string }) {
       : await supabase.from("follows").insert({follower_id:userId,following_id:member.id});
     if (followError) { setError(followError.message); return; }
     setMembers((current) => current.map((row) => row.id === member.id ? {...row, following:!wasFollowing, followers_count:Math.max(0,(row.followers_count ?? 0)+(wasFollowing?-1:1))} : row));
-    setFollowingIds((current) => wasFollowing ? current.filter((id) => id !== member.id) : [...current,member.id]);
     if (feedMode === "following") await loadPosts();
   }
 
@@ -140,7 +132,7 @@ export function FeedPanel({ userId }: { userId: string }) {
       <div className="composer-tools"><input className="media-url" type="url" value={mediaUrl} onChange={(e) => setMediaUrl(e.target.value)} placeholder="Optional image/video URL" aria-label="Media URL" /><select value={mediaType} onChange={(e) => setMediaType(e.target.value as "image" | "video")} aria-label="Media type"><option value="image">Image</option><option value="video">Video</option></select><button className="primary-button" disabled={busy || (!body.trim() && !mediaUrl.trim())}>{busy ? "Publishing…" : "Publish"}</button></div>
     </form>
     {error && <p className="feed-error" role="alert">{error}</p>}
-    <section className="discover-panel"><div className="discover-title"><div><p className="eyebrow">FIND YOUR PEOPLE</p><h2>Discover members</h2></div><span>{members.length} results</span></div><input className="member-search" value={memberQuery} onChange={(event) => setMemberQuery(event.target.value)} placeholder="Search by username…" aria-label="Search members" />{memberLoading ? <p className="discover-note">Searching…</p> : members.length === 0 ? <p className="discover-note">No public members found.</p> : <div className="member-list">{members.slice(0,8).map((member) => <article className="member-row" key={member.id}><div className="post-avatar">{(member.username || "N").slice(0,1).toUpperCase()}</div><div className="member-info"><strong>{member.display_name || member.username}</strong><small>@{member.username} · {member.followers_count ?? 0} followers</small></div><button className={member.following ? "follow-button following" : "follow-button"} onClick={() => void toggleFollow(member)}>{member.following ? "Following" : "Follow"}</button></article>)}</div>}</section>
+    <section className="discover-panel"><div className="discover-title"><div><p className="eyebrow">FIND YOUR PEOPLE</p><h2>Discover members</h2></div><span>{members.length} results</span></div><input className="member-search" value={memberQuery} onChange={(event) => setMemberQuery(event.target.value)} placeholder="Search by username…" aria-label="Search members" />{memberLoading ? <p className="discover-note">Searching…</p> : members.length === 0 ? <p className="discover-note">No public members found.</p> : <div className="member-list">{members.slice(0,8).map((member) => <article className="member-row" key={member.id}><div className="post-avatar">{(member.username || "N").slice(0,1).toUpperCase()}</div><div className="member-info"><strong>{member.display_name || member.username}</strong><small>@{member.username}</small></div><button className={member.following ? "follow-button following" : "follow-button"} onClick={() => void toggleFollow(member)}>{member.following ? "Following" : "Follow"}</button></article>)}</div>}</section>
     <div className="feed-list">{loading ? <div className="feed-empty">Loading posts…</div> : posts.length === 0 ? <div className="feed-empty"><span>✳</span><h2>{feedMode === "following" ? "Your Following feed is quiet" : "Your feed starts here"}</h2><p>{feedMode === "following" ? "Follow members above to see their posts here." : "Share a thought, a photo, or a moment. Your first post will appear here."}</p></div> : posts.map((post) => <article className="post-card" key={post.id}>
       <header className="post-author"><div className="post-avatar">{(post.username ?? "N").slice(0,1).toUpperCase()}</div><div><strong>{post.display_name || post.username || "Nella member"}</strong><small>@{post.username ?? "member"} · {new Date(post.created_at).toLocaleString()}</small></div></header>
       {post.body && <p className="post-body">{post.body}</p>}
