@@ -144,3 +144,26 @@ h1{font:700 clamp(38px,5vw,58px) Manrope,sans-serif;letter-spacing:-2.5px;margin
 .follow-button{border:0;border-radius:20px;background:var(--text);color:var(--bg);padding:9px 14px;font-size:10px;font-weight:700}
 .follow-button.following{background:var(--panel2);border:1px solid var(--line);color:var(--text)}
 .discover-note{margin:8px 0 2px}
+
+/* Public member profiles */
+.member-open,.post-author-link{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-width:0;flex:1;border:0;background:transparent;color:var(--text);padding:0}
+.member-open strong,.post-author-link strong{font-size:12px}
+.member-open small,.post-author-link small{font-size:10px;color:var(--muted);margin-top:4px}
+.public-profile-page{max-width:900px;margin:0 auto;padding:35px clamp(18px,5vw,70px) 100px}
+.back-button{border:1px solid var(--line);border-radius:22px;background:var(--panel);color:var(--text);padding:10px 15px;font-size:11px;margin-bottom:20px}
+.public-profile-card{display:flex;gap:25px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:26px;margin-bottom:34px}
+.public-avatar{width:112px;height:112px;flex:0 0 112px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--panel2);border:1px solid var(--line);font:800 40px Manrope}
+.public-avatar img{width:100%;height:100%;object-fit:cover}
+.public-profile-main{flex:1;min-width:0}
+.public-profile-title{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.public-profile-title h1{font-size:clamp(28px,4vw,40px);margin:0 0 4px;overflow-wrap:anywhere}
+.public-profile-title p{color:var(--muted);font-size:12px;margin:0}
+.public-bio{font-size:13px;line-height:1.8;margin:18px 0}
+.public-stats{display:flex;gap:24px;flex-wrap:wrap;margin-top:18px;color:var(--muted);font-size:11px}
+.public-stats strong{color:var(--text);font-size:14px;margin-right:4px}
+.public-post-heading h2{font:700 19px Manrope;margin:0 0 15px}
+.public-post-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.public-post-card{min-height:180px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.public-post-card img,.public-post-card video{width:100%;height:220px;object-fit:cover;display:block;background:var(--bg)}
+.public-post-card p{font-size:12px;line-height:1.7;padding:14px;margin:0;overflow-wrap:anywhere}
+@media(max-width:600px){.public-profile-card{padding:18px;gap:14px;flex-direction:column}.public-avatar{width:82px;height:82px;flex-basis:82px}.public-post-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.public-post-card img,.public-post-card video{height:170px}.public-profile-title h1{font-size:28px}}
