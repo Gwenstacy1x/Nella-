@@ -11,6 +11,7 @@ Nella is a Persian/English social network and messenger with a clean black-and-w
 - Post timeline, likes, and comments (migration 002).
 - Public member discovery, Follow/Unfollow, follower counts, Following feed, and public profile pages with post grids (migration 003).
 - Activity notifications for follows, likes, and comments (migration 004).
+- Private saved posts with a dedicated Saved feed (migration 007).
 - Row Level Security policies for profile and post ownership/visibility.
 - Responsive desktop/mobile navigation and dark/light theme.
 
@@ -19,7 +20,7 @@ Nella is a Persian/English social network and messenger with a clean black-and-w
 The current account and feed implementation uses Supabase client APIs. It will not work live until a compatible backend project is configured.
 
 1. Configure `.env.local` from `.env.example` with the project URL and publishable key.
-2. Run migrations in order: `supabase/migrations/001_profiles.sql`, `supabase/migrations/002_posts.sql`, then `supabase/migrations/003_follows.sql`, then `supabase/migrations/004_notifications.sql`, then `supabase/migrations/005_security_hardening.sql`, and finally `supabase/migrations/006_notification_permissions.sql`.
+2. Run migrations in order: `supabase/migrations/001_profiles.sql`, `supabase/migrations/002_posts.sql`, then `supabase/migrations/003_follows.sql`, then `supabase/migrations/004_notifications.sql`, then `supabase/migrations/005_security_hardening.sql`, then `supabase/migrations/006_notification_permissions.sql`, and finally `supabase/migrations/007_saved_posts.sql`.
 3. Configure Auth site and redirect URLs.
 4. Install dependencies and run `npm run build` / `npm run dev`.
 
