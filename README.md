@@ -9,7 +9,7 @@ Nella is a Persian/English social network and messenger with a clean black-and-w
 - User profile editing backed by PostgreSQL (migration 001).
 - Home feed with post composer for text and externally hosted image/video URLs.
 - Post timeline, likes, and comments (migration 002).
-- Public member discovery, Follow/Unfollow, follower counts, and Following feed (migration 003).
+- Public member discovery, Follow/Unfollow, follower counts, Following feed, and public profile pages with post grids (migration 003).
 - Row Level Security policies for profile and post ownership/visibility.
 - Responsive desktop/mobile navigation and dark/light theme.
 
