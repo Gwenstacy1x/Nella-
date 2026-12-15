@@ -85,3 +85,42 @@ h1{font:700 clamp(38px,5vw,58px) Manrope,sans-serif;letter-spacing:-2.5px;margin
 .setup-steps code,.setup-safe{font-size:11px;color:#a6a6a6}
 .setup-safe{line-height:1.7;margin:20px 0 0}
 @media(max-width:520px){.auth-card,.account-card{padding:27px 22px;border-radius:19px}.account-header{padding:0 4px}}
+
+
+/* Home feed and post interactions */
+.feed-content{max-width:900px;margin:0 auto;padding:54px clamp(18px,5vw,70px) 100px}
+.feed-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px}
+.feed-heading h1{margin-bottom:5px}
+.feed-mark{font:800 72px Manrope,sans-serif;letter-spacing:-9px;color:var(--panel2)}
+.composer,.post-card,.feed-empty{background:var(--panel);border:1px solid var(--line);border-radius:20px}
+.composer{padding:20px;margin-bottom:22px}
+.composer-top{display:flex;gap:13px;align-items:flex-start}
+.composer-avatar,.post-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line);font-weight:800}
+.composer textarea{width:100%;min-height:82px;resize:vertical;background:transparent;border:0;outline:0;color:var(--text);font:15px/1.7 "DM Sans",sans-serif}
+.composer-tools{display:flex;gap:9px;align-items:center;border-top:1px solid var(--line);padding-top:14px}
+.media-url{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:10px 13px;color:var(--text);font-size:11px}
+.composer-tools select{background:var(--bg);border:1px solid var(--line);border-radius:18px;color:var(--muted);padding:9px;font-size:11px}
+.composer-tools .primary-button{white-space:nowrap}
+.feed-error{color:#ff8585;font-size:12px}
+.feed-list{display:flex;flex-direction:column;gap:15px}
+.post-card{padding:20px}
+.post-author{display:flex;align-items:center;gap:11px}
+.post-author strong{display:block;font-size:13px}
+.post-author small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.post-body{font-size:14px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;margin:18px 0}
+.post-media{display:block;width:100%;max-height:560px;object-fit:contain;background:var(--bg);border-radius:14px;margin:12px 0}
+.post-actions{display:flex;gap:20px;border-top:1px solid var(--line);padding-top:13px;margin-top:14px}
+.post-actions button{border:0;background:transparent;color:var(--muted);font-size:17px}
+.post-actions button span{font-size:11px;margin-left:5px}
+.post-actions button.liked{color:#f0788b}
+.comments{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.comment-list p{font-size:12px;line-height:1.6;color:var(--muted)}
+.comment-list strong{color:var(--text)}
+.comments form{display:flex;gap:8px}
+.comments input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:10px 13px;color:var(--text);font-size:12px}
+.comments form button{border:0;border-radius:20px;background:var(--text);color:var(--bg);padding:0 16px;font-size:11px;font-weight:700}
+.feed-empty{min-height:230px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:30px}
+.feed-empty>span{font-size:30px;color:var(--muted);margin-bottom:10px}
+.feed-empty h2{font:700 19px Manrope;margin:0 0 8px}
+.feed-empty p{font-size:12px;color:var(--muted);max-width:350px;line-height:1.7;margin:0}
+@media(max-width:600px){.feed-content{padding:35px 15px 100px}.composer{padding:15px}.composer-tools{flex-wrap:wrap}.media-url{flex-basis:100%}.composer-tools select{flex:1}.post-card{padding:15px}.feed-mark{font-size:55px}}
