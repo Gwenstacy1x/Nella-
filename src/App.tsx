@@ -192,6 +192,34 @@ function ProfilePanel({ userId, email, onSignOut }: { userId: string; email: str
   );
 }
 
+
+function DemoPreview() {
+  const [tab, setTab] = useState<"Explore" | "Tweets" | "Messages">("Explore");
+  const [liked, setLiked] = useState<number[]>([]);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const samples = [
+    { id: 1, name: "Nella Studio", handle: "nella", time: "2h", text: "A new space for everything that connects us. Welcome to Nella.", art: "art-one", tag: "N" },
+    { id: 2, name: "Mina Rahimi", handle: "mina.r", time: "4h", text: "Little moments, big memories. ✦", art: "art-two", tag: "M" },
+    { id: 3, name: "Arman", handle: "arman.jpg", time: "6h", text: "Somewhere between the city and the sea.", art: "art-three", tag: "A" },
+  ];
+  return <div className={`app demo-app ${theme}`} dir="ltr">
+    <aside className="rail"><a className="brand" href="#">n.</a><div className="rail-links">
+      <button className={`rail-link ${tab === "Explore" ? "selected" : ""}`} onClick={() => setTab("Explore")}><span className="rail-icon">⌕</span><span className="rail-label">Explore</span></button>
+      <button className={`rail-link ${tab === "Tweets" ? "selected" : ""}`} onClick={() => setTab("Tweets")}><span className="rail-icon">▤</span><span className="rail-label">Tweets</span></button>
+      <button className={`rail-link ${tab === "Messages" ? "selected" : ""}`} onClick={() => setTab("Messages")}><span className="rail-icon">▱</span><span className="rail-label">Messages</span></button>
+    </div><button className="avatar-button">G</button></aside>
+    <section className="workspace"><header className="topbar"><div className="mobile-brand">nella<span>.</span></div><div className="search"><span>⌕</span><input placeholder="Search Nella" /></div><div className="top-actions"><button className="icon-button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "☼" : "☾"}</button><span className="demo-badge">PREVIEW</span></div></header>
+    <main className="demo-content"><div className="demo-title"><div><p className="eyebrow">YOUR WORLD, CONNECTED</p><h1>{tab}</h1><p className="subheading">{tab === "Explore" ? "Discover moments from your community." : tab === "Tweets" ? "What’s happening around you." : "Your conversations, all in one place."}</p></div><span className="demo-monogram">n.</span></div>
+    {tab === "Explore" ? <>
+      <div className="story-strip">{[["N","Your story"],["M","mina.r"],["A","arman.jpg"],["S","sara"],["R","reza"]].map(([letter,name],i)=><div className="story" key={name}><div className={`story-ring ring-${i}`}><span>{letter}</span></div><small>{name}</small></div>)}</div>
+      <div className="demo-filter"><button className="chosen">For you</button><button>Following</button><button>Trending</button></div>
+      <div className="demo-grid">{samples.map((post)=><article className="demo-post" key={post.id}><div className={`demo-art ${post.art}`}><span>{post.tag}</span></div><div className="demo-post-info"><div className="demo-author"><span className="mini-avatar">{post.tag}</span><div><strong>{post.name}</strong><small>@{post.handle} · {post.time}</small></div><button className="more-button">···</button></div><p>{post.text}</p><div className="demo-actions"><button onClick={()=>setLiked(v=>v.includes(post.id)?v.filter(x=>x!==post.id):[...v,post.id])}>{liked.includes(post.id)?"♥":"♡"} <small>{liked.includes(post.id)?"Liked":"Like"}</small></button><button>◯ <small>Comment</small></button><button>↗ <small>Share</small></button><button className="save-demo">♧</button></div></div></article>)}</div>
+    </> : tab === "Tweets" ? <div className="demo-empty"><span>✳</span><h2>Your timeline is ready for ideas.</h2><p>Short updates and conversations will live here.</p><button className="primary-button">Write a tweet</button></div> : <div className="demo-chat"><div className="chat-person"><span className="mini-avatar">M</span><div><strong>Mina Rahimi</strong><small>Active recently</small></div><span>›</span></div><div className="chat-person"><span className="mini-avatar">A</span><div><strong>Arman</strong><small>Let’s catch up soon.</small></div><span>›</span></div><div className="chat-person"><span className="mini-avatar">S</span><div><strong>Sara</strong><small>Sent you a photo</small></div><span>›</span></div></div>}
+    <p className="demo-disclaimer">DEMO PREVIEW · Sample content only · Changes are not saved</p></main>
+    <nav className="mobile-nav"><button className={tab==="Messages"?"active-mobile":"mobile-link"} onClick={()=>setTab("Messages")}>▱<small>Chat</small></button><button className={tab==="Explore"?"active-mobile demo-center":"demo-center"} onClick={()=>setTab("Explore")}>n.<small>Explore</small></button><button className={tab==="Tweets"?"active-mobile":"mobile-link"} onClick={()=>setTab("Tweets")}>▤<small>Tweets</small></button></nav>
+  </section></div>;
+}
+
 function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(true);
@@ -225,25 +253,7 @@ function App() {
     setSession(null);
   }
 
-  if (!isSupabaseConfigured) {
-    return (
-      <main className="auth-shell">
-        <section className="auth-card setup-card">
-          <a className="auth-brand" href="#">nella<span>.</span></a>
-          <p className="eyebrow">BACKEND CONNECTION REQUIRED</p>
-          <h1>Connect Nella</h1>
-          <p className="auth-copy">The account system is implemented, but it needs your Supabase project credentials and database migration before sign-in can work.</p>
-          <ol className="setup-steps">
-            <li>Create a Supabase project.</li>
-            <li>Copy <code>.env.example</code> to <code>.env.local</code> and add your project URL and publishable key.</li>
-            <li>Run the complete <code>supabase/setup.sql</code> script in the Supabase SQL Editor (it includes migrations 001–007 in order).</li>
-            <li>Add the project URL and publishable key as GitHub Actions repository variables, then redeploy.</li>
-          </ol>
-          <p className="setup-safe">Never add a service-role or secret key to frontend environment variables or GitHub.</p>
-        </section>
-      </main>
-    );
-  }
+  if (!isSupabaseConfigured) return <DemoPreview />;
 
   if (checking) return <main className="auth-shell"><p className="auth-copy">Loading Nella…</p></main>;
   if (!session) return <AuthScreen />;
