@@ -19,7 +19,7 @@ Nella is a Persian/English social network and messenger with a clean black-and-w
 The current account and feed implementation uses Supabase client APIs. It will not work live until a compatible backend project is configured.
 
 1. Configure `.env.local` from `.env.example` with the project URL and publishable key.
-2. Run migrations in order: `supabase/migrations/001_profiles.sql`, `supabase/migrations/002_posts.sql`, then `supabase/migrations/003_follows.sql`, then `supabase/migrations/004_notifications.sql`, and finally `supabase/migrations/005_security_hardening.sql`.
+2. Run migrations in order: `supabase/migrations/001_profiles.sql`, `supabase/migrations/002_posts.sql`, then `supabase/migrations/003_follows.sql`, then `supabase/migrations/004_notifications.sql`, then `supabase/migrations/005_security_hardening.sql`, and finally `supabase/migrations/006_notification_permissions.sql`.
 3. Configure Auth site and redirect URLs.
 4. Install dependencies and run `npm run build` / `npm run dev`.
 
