@@ -23,3 +23,33 @@ with check (follower_id = (select auth.uid()) and follower_id <> following_id);
 drop policy if exists "Members unfollow themselves" on public.follows;
 create policy "Members unfollow themselves" on public.follows for delete to authenticated
 using (follower_id = (select auth.uid()));
+
+-- Maintain public aggregate counts without exposing the private follow graph.
+alter table public.profiles
+  add column if not exists follower_count integer not null default 0,
+  add column if not exists following_count integer not null default 0;
+
+create or replace function public.update_nella_follow_counts()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'INSERT' then
+    update public.profiles set following_count = following_count + 1 where id = new.follower_id;
+    update public.profiles set follower_count = follower_count + 1 where id = new.following_id;
+    return new;
+  elsif tg_op = 'DELETE' then
+    update public.profiles set following_count = greatest(0, following_count - 1) where id = old.follower_id;
+    update public.profiles set follower_count = greatest(0, follower_count - 1) where id = old.following_id;
+    return old;
+  end if;
+  return null;
+end;
+$$;
+
+drop trigger if exists on_nella_follow_counts on public.follows;
+create trigger on_nella_follow_counts
+  after insert or delete on public.follows
+  for each row execute procedure public.update_nella_follow_counts();
