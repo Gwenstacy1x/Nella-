@@ -17,19 +17,28 @@ export function FeedPanel({ userId, onOpenProfile }: { userId: string; onOpenPro
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [comments, setComments] = useState<Record<string, Comment[]>>({});
   const [openComments, setOpenComments] = useState<string | null>(null);
-  const [feedMode, setFeedMode] = useState<"for-you" | "following">("for-you");
+  const [feedMode, setFeedMode] = useState<"for-you" | "following" | "saved">("for-you");
   const [memberQuery, setMemberQuery] = useState("");
   const [members, setMembers] = useState<Member[]>([]);
   const [memberLoading, setMemberLoading] = useState(false);
   const [notifications, setNotifications] = useState<Notice[]>([]);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [noticeLoading, setNoticeLoading] = useState(false);
+  const [savedPostIds, setSavedPostIds] = useState<Set<string>>(new Set());
 
   const loadPosts = useCallback(async () => {
     if (!supabase) return;
     setLoading(true);
     setError("");
     let authorIds: string[] | null = null;
+    let savedIds: string[] | null = null;
+    if (feedMode === "saved") {
+      const { data: savedRows, error: savedError } = await supabase.from("saved_posts").select("post_id").eq("user_id", userId).order("created_at", { ascending: false });
+      if (savedError) { setError(savedError.message); setLoading(false); return; }
+      savedIds = (savedRows ?? []).map((row: { post_id: string }) => row.post_id);
+      setSavedPostIds(new Set(savedIds));
+      if (savedIds.length === 0) { setPosts([]); setLoading(false); return; }
+    }
     if (feedMode === "following") {
       const { data: follows, error: followError } = await supabase.from("follows").select("following_id").eq("follower_id", userId);
       if (followError) { setError(followError.message); setLoading(false); return; }
@@ -37,6 +46,7 @@ export function FeedPanel({ userId, onOpenProfile }: { userId: string; onOpenPro
     }
     let query = supabase.from("posts").select("*").order("created_at", { ascending: false }).limit(50);
     if (authorIds) query = query.in("user_id", authorIds);
+    if (savedIds) query = query.in("id", savedIds);
     const { data, error: loadError } = await query;
     if (loadError) { setError(loadError.message.includes("does not exist") ? "Posts database is not installed yet. Apply migration 002_posts.sql." : loadError.message); setLoading(false); return; }
     const rows = (data ?? []) as Post[];
@@ -44,13 +54,16 @@ export function FeedPanel({ userId, onOpenProfile }: { userId: string; onOpenPro
     const { data: profiles } = ids.length ? await supabase.from("profiles").select("id,username,display_name").in("id", ids) : { data: [] };
     const profileMap = new Map((profiles ?? []).map((p: { id: string; username: string; display_name: string }) => [p.id, p]));
     const postIds = rows.map((post) => post.id);
-    const [{ data: likes }, { data: mine }] = postIds.length ? await Promise.all([
+    const [{ data: likes }, { data: mine }, { data: saved }] = postIds.length ? await Promise.all([
       supabase.from("post_likes").select("post_id").in("post_id", postIds),
-      supabase.from("post_likes").select("post_id").eq("user_id", userId).in("post_id", postIds)
-    ]) : [{ data: [] }, { data: [] }];
+      supabase.from("post_likes").select("post_id").eq("user_id", userId).in("post_id", postIds),
+      supabase.from("saved_posts").select("post_id").eq("user_id", userId).in("post_id", postIds)
+    ]) : [{ data: [] }, { data: [] }, { data: [] }];
     const counts = new Map<string, number>();
     (likes ?? []).forEach((like: { post_id: string }) => counts.set(like.post_id, (counts.get(like.post_id) ?? 0) + 1));
     const mineSet = new Set((mine ?? []).map((like: { post_id: string }) => like.post_id));
+    const savedSet = new Set((saved ?? []).map((item: { post_id: string }) => item.post_id));
+    setSavedPostIds((current) => new Set([...current, ...savedSet]));
     setPosts(rows.map((post) => ({ ...post, ...(profileMap.get(post.user_id) ?? {}), likes_count: counts.get(post.id) ?? 0, liked: mineSet.has(post.id) })));
     setLoading(false);
   }, [userId, feedMode]);
@@ -127,6 +140,21 @@ export function FeedPanel({ userId, onOpenProfile }: { userId: string; onOpenPro
     setBusy(false);
   }
 
+  async function toggleSaved(post: Post) {
+    if (!supabase) return;
+    const isSaved = savedPostIds.has(post.id);
+    const { error: saveError } = isSaved
+      ? await supabase.from("saved_posts").delete().eq("user_id", userId).eq("post_id", post.id)
+      : await supabase.from("saved_posts").insert({ user_id: userId, post_id: post.id });
+    if (saveError) { setError(saveError.message); return; }
+    setSavedPostIds((current) => {
+      const next = new Set(current);
+      if (isSaved) next.delete(post.id); else next.add(post.id);
+      return next;
+    });
+    if (feedMode === "saved" && isSaved) setPosts((current) => current.filter((item) => item.id !== post.id));
+  }
+
   async function toggleLike(post: Post) {
     if (!supabase) return;
     const { error: actionError } = post.liked
@@ -168,7 +196,7 @@ export function FeedPanel({ userId, onOpenProfile }: { userId: string; onOpenPro
       <div className="discover-title"><div><p className="eyebrow">YOUR ACTIVITY</p><h2>Notifications</h2></div><button className="notification-refresh" onClick={() => void loadNotifications()}>Refresh</button></div>
       {noticeLoading ? <p className="discover-note">Loading…</p> : notifications.length === 0 ? <p className="discover-note">You’re all caught up.</p> : notifications.map((item) => <article className={item.read_at ? "notification-row" : "notification-row unread"} key={item.id}><span className="notification-dot" /><p><strong>@{item.actor_username}</strong> {item.kind === "follow" ? "started following you." : item.kind === "like" ? "liked your post." : "commented on your post."}<small>{new Date(item.created_at).toLocaleString()}</small></p></article>)}
     </section>}
-    <div className="feed-tabs"><button className={feedMode === "for-you" ? "feed-tab active" : "feed-tab"} onClick={() => setFeedMode("for-you")}>For You</button><button className={feedMode === "following" ? "feed-tab active" : "feed-tab"} onClick={() => setFeedMode("following")}>Following</button></div>
+    <div className="feed-tabs"><button className={feedMode === "for-you" ? "feed-tab active" : "feed-tab"} onClick={() => setFeedMode("for-you")}>For You</button><button className={feedMode === "following" ? "feed-tab active" : "feed-tab"} onClick={() => setFeedMode("following")}>Following</button><button className={feedMode === "saved" ? "feed-tab active" : "feed-tab"} onClick={() => setFeedMode("saved")}>Saved</button></div>
     <form className="composer" onSubmit={publish}>
       <div className="composer-top"><div className="composer-avatar">N</div><textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={2000} placeholder="What’s happening in your world?" aria-label="Post text" /></div>
       <div className="composer-tools"><input className="media-url" type="url" value={mediaUrl} onChange={(event) => setMediaUrl(event.target.value)} placeholder="Optional image/video URL" aria-label="Media URL" /><select value={mediaType} onChange={(event) => setMediaType(event.target.value as "image" | "video")} aria-label="Media type"><option value="image">Image</option><option value="video">Video</option></select><button className="primary-button" disabled={busy || (!body.trim() && !mediaUrl.trim())}>{busy ? "Publishing…" : "Publish"}</button></div>
@@ -179,7 +207,7 @@ export function FeedPanel({ userId, onOpenProfile }: { userId: string; onOpenPro
       <header className="post-author"><div className="post-avatar">{(post.username ?? "N").slice(0, 1).toUpperCase()}</div><button className="post-author-link" onClick={() => onOpenProfile(post.user_id)}><strong>{post.display_name || post.username || "Nella member"}</strong><small>@{post.username ?? "member"} · {new Date(post.created_at).toLocaleString()}</small></button></header>
       {post.body && <p className="post-body">{post.body}</p>}
       {post.media_url && (post.media_type === "video" ? <video className="post-media" src={post.media_url} controls playsInline /> : <img className="post-media" src={post.media_url} alt="Post media" loading="lazy" />)}
-      <div className="post-actions"><button className={post.liked ? "liked" : ""} onClick={() => void toggleLike(post)}>♡ <span>{post.likes_count ?? 0} Like</span></button><button onClick={() => void loadComments(post.id)}>◯ <span>Comment</span></button></div>
+      <div className="post-actions"><button className={post.liked ? "liked" : ""} onClick={() => void toggleLike(post)}>♡ <span>{post.likes_count ?? 0} Like</span></button><button onClick={() => void loadComments(post.id)}>◯ <span>Comment</span></button><button className={savedPostIds.has(post.id) ? "saved" : ""} onClick={() => void toggleSaved(post)} aria-label={savedPostIds.has(post.id) ? "Unsave post" : "Save post"}>▣ <span>{savedPostIds.has(post.id) ? "Saved" : "Save"}</span></button></div>
       {openComments === post.id && <section className="comments"><div className="comment-list">{(comments[post.id] ?? []).map((comment) => <p key={comment.id}><strong>@{comment.username}</strong> {comment.body}</p>)}</div><form onSubmit={(event) => void addComment(event, post.id)}><input value={commentDrafts[post.id] ?? ""} onChange={(event) => setCommentDrafts((items) => ({ ...items, [post.id]: event.target.value }))} maxLength={1000} placeholder="Write a comment…" /><button>Send</button></form></section>}
     </article>)}</div>
   </main>;
